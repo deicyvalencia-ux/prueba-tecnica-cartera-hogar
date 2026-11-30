@@ -1,7 +1,7 @@
-﻿import { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { Poliza } from './domain/poliza';
-import { AjusteValorPage } from './ui/pages/AjusteValorPage';
-import { CarteraPage } from './ui/pages/CarteraPage';
+import { AjusteValorPage } from './components/pages/AjusteValorPage';
+import { CarteraPage } from './components/pages/CarteraPage';
 
 /**
  * Navegación por estado en memoria (sin router): ningún dato del inmueble ni de la

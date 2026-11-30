@@ -30,7 +30,7 @@ siguiente petición responda 401, y `portalSimulado.iniciarSesion()` simula volv
 ## Arquitectura
 
 Arquitectura hexagonal en el núcleo y Atomic Design en la interfaz. Las dependencias solo apuntan
-hacia adentro: `ui → application → domain`; `infrastructure` implementa los puertos de `application`.
+hacia adentro: `components → application → domain`; `infrastructure` implementa los puertos de `application`.
 
 ```
 src/
@@ -40,7 +40,7 @@ src/
   infrastructure/
     http/            Adaptador HTTP del puerto (fetch, cookie de sesión, CSRF, errores)
     mocks/           API simulada: 50.000 inmuebles, sesión, límite de 10 peticiones/s, CSRF
-  ui/                Atomic Design
+  components/        Atomic Design
     atoms/ molecules/ organisms/ pages/
   test/              Configuración de pruebas
 ```

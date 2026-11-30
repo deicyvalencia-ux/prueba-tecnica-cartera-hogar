@@ -1,4 +1,4 @@
-﻿# Registro de decisiones — DS-FE-20261119-j2m9
+# Registro de decisiones — DS-FE-20261119-j2m9
 Inicio: 2026-11-30 10:27 · Fin de la Parte 1: 2026-11-30 11:01 · Fin: <hora>
 
 ## Supuestos
@@ -42,10 +42,10 @@ Inicio: 2026-11-30 10:27 · Fin de la Parte 1: 2026-11-30 11:01 · Fin: <hora>
   - Carpetas por capas técnicas (`components/`, `services/`, `hooks/`): conocida, pero obliga a tocar varias carpetas por pantalla y no separa el dominio.
   - Clean Architecture completa: desacopla más, pero agrega capas (entidades, casos de uso, presentadores) que no se justifican en 2 horas.
   - Feature-Sliced Design: pensada para front-end, pero tiene reglas propias que no podría defender sin haberla usado antes.
-- **Decisión:** `domain` (tipos y reglas puras), `application` (hooks de casos de uso y el puerto `PolizasRepositorio`), `infrastructure` (adaptador HTTP y API simulada) y `ui` dividida en átomos, moléculas, organismos y páginas. Sin nivel "templates": hay solo 2 pantallas con el mismo diseño.
+- **Decisión:** `domain` (tipos y reglas puras), `application` (hooks de casos de uso y el puerto `PolizasRepositorio`), `infrastructure` (adaptador HTTP y API simulada) y `components` dividida en átomos, moléculas, organismos y páginas. Sin nivel "templates": hay solo 2 pantallas con el mismo diseño.
 - **Por qué:** la interfaz depende de una interfaz (`PolizasRepositorio`) y no de `fetch`, así que las pruebas pueden usar la API simulada o un repositorio falso; las reglas del negocio se prueban sin renderizar; y los átomos (`Boton`, `EstadoPoliza`, `Aviso`) resuelven la accesibilidad una vez y se reutilizan.
 - **Consecuencias y trade-offs:** más archivos y carpetas que una estructura plana; el puerto tiene una sola implementación real, así que su valor es aislar y probar, no intercambiar el back-end.
-- **Dónde se ve:** `src/domain`, `src/application`, `src/infrastructure`, `src/ui`.
+- **Dónde se ve:** `src/domain`, `src/application`, `src/infrastructure`, `src/components`.
 
 ### D-04 API simulada con MSW en lugar de un módulo falso
 - **Tema:** pruebas
@@ -93,7 +93,7 @@ Inicio: 2026-11-30 10:27 · Fin de la Parte 1: 2026-11-30 11:01 · Fin: <hora>
 - **Decisión:** páginas de 50 (unos 65 KB por página con 1,3 KB por elemento), con "Mostrando 1–50 de 50.000" y "Página x de 1.000".
 - **Por qué:** memoria constante, DOM de 50 filas, buena accesibilidad con teclado y lector de pantalla, y fácil de explicar. La estimación de red (65 KB con la proporción de la v1) queda por debajo de 2 s; la medición real se registra en la Parte 3.
 - **Consecuencias y trade-offs:** recorrer 50.000 registros es lento si no se filtra, pero la búsqueda es el camino principal; no hay "ir a la página N".
-- **Dónde se ve:** `TAMANO_PAGINA` en `useBuscarPolizas.ts`, `src/ui/molecules/Paginador.tsx`.
+- **Dónde se ve:** `TAMANO_PAGINA` en `useBuscarPolizas.ts`, `src/components/molecules/Paginador.tsx`.
 
 ### D-08 Navegación por estado, sin router
 - **Tema:** seguridad
@@ -123,7 +123,7 @@ Inicio: 2026-11-30 10:27 · Fin de la Parte 1: 2026-11-30 11:01 · Fin: <hora>
 - **Decisión:** tabla `<table>` nativa con `<caption>`, `<th scope="col">`, estado con texto e ícono, documento leído como "terminado en 4821", botón "Ajustar valor" por fila con nombre accesible que incluye póliza, certificado y asegurado, región `role="status"` con los conteos, foco al `<h1>` al cambiar de pantalla, enlace "Saltar al contenido" y botones de 36 px.
 - **Por qué:** el HTML semántico da gran parte de la accesibilidad sin código extra.
 - **Consecuencias y trade-offs:** no se hace toda la fila clicable; la acción es el botón (mejor para teclado y lector).
-- **Dónde se ve:** `src/ui/organisms/TablaPolizas.tsx`, `src/ui/atoms/`, `src/ui/estilos.css`.
+- **Dónde se ve:** `src/components/organisms/TablaPolizas.tsx`, `src/components/atoms/`, `src/components/estilos.css`.
 
 ### D-11 CSP solo en el build
 - **Tema:** seguridad

@@ -1,9 +1,9 @@
-﻿import React from 'react';
+import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ProveedorRepositorio } from './application/RepositorioContext';
 import { PolizasHttp } from './infrastructure/http/PolizasHttp';
-import './ui/estilos.css';
+import './components/estilos.css';
 
 async function iniciar() {
   // No hay back-end real: la API simulada se activa salvo que VITE_API_SIMULADA=false.
