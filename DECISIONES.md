@@ -1,5 +1,5 @@
 # Registro de decisiones — DS-FE-20261119-j2m9
-Inicio: 2026-11-30 10:27 · Fin de la Parte 1: 2026-11-30 11:01 · Fin: <hora>
+Inicio: 2026-11-30 10:11 · Fin de la Parte 1: 2026-11-30 11:01 · Fin: <hora>
 
 ## Supuestos
 | # | Supuesto | Por qué lo asumí | Qué cambiaría si es falso |
