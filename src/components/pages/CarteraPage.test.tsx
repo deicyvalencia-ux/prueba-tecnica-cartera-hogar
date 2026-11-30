@@ -7,6 +7,7 @@ import type { Poliza } from '../../domain/poliza';
 import { obtenerCartera } from '../../infrastructure/mocks/generador';
 import { servidorPruebas } from '../../infrastructure/mocks/servidorNode';
 import { vencerSesion } from '../../infrastructure/mocks/servidorSimulado';
+import { revisarAccesibilidad } from '../../test/accesibilidad';
 import { renderizar } from '../../test/renderizar';
 import { CarteraPage } from './CarteraPage';
 
@@ -183,6 +184,13 @@ describe('CarteraPage', () => {
     expect(onSeleccionar).toHaveBeenCalledWith(
       expect.objectContaining({ numeroPoliza: 'VHC-2019-004471', certificado: '00419' }),
     );
+  });
+
+  it('pasa la revisión automática de accesibilidad (axe) con la tabla cargada', async () => {
+    const { container } = renderizar(<CarteraConEstado />);
+    await screen.findByRole('table');
+
+    expect(await revisarAccesibilidad(container)).toEqual([]);
   });
 
   it('pasa a la página siguiente', async () => {
