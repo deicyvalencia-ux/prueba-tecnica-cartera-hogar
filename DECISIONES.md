@@ -1,5 +1,5 @@
 # Registro de decisiones — DS-FE-20261119-j2m9
-Inicio: 2026-11-30 10:11 · Fin de la Parte 1: 2026-11-30 11:01 · Fin de la Parte 2: 2026-11-30 11:34 · Fin: <hora>
+Inicio: 2026-11-30 10:11 · Fin de la Parte 1: 2026-11-30 11:01 · Fin de la Parte 2: 2026-11-30 11:34 · Fin: 2026-11-30 11:55
 
 ## Supuestos
 | # | Supuesto | Por qué lo asumí | Qué cambiaría si es falso |
@@ -187,11 +187,62 @@ Inicio: 2026-11-30 10:11 · Fin de la Parte 1: 2026-11-30 11:01 · Fin de la Par
 - **Consecuencias y trade-offs:** si el negocio sí los admite, basta con quitar la condición en `AjusteValorPage.tsx`. Registrado como supuesto 5.
 - **Dónde se ve:** `src/components/pages/AjusteValorPage.tsx`.
 
+### D-17 Medición de rendimiento con una prueba automatizada
+- **Tema:** rendimiento
+- **Contexto:** la sección 7 pide una medición de rendimiento de la vista con más registros y la 5.3 pide registrarla aquí.
+- **Alternativas consideradas:**
+  - Lighthouse o el panel Performance en un navegador real: números reales, pero manual y no repetible con `npm test`.
+  - Pruebas end-to-end con Playwright y red limitada a 4 Mbps: la más fiel a la sucursal, pero no cabía en el tiempo.
+  - Prueba con `performance.now()` en jsdom que compara 50 filas contra las 500 de la v1.
+- **Decisión:** la tercera: `TablaPolizas.rendimiento.test.tsx` mide la mediana de 5 renders y el tamaño de la respuesta, y también el filtro de la API simulada sobre los 50.000 inmuebles.
+- **Resultados (equipo de desarrollo, jsdom, 30/11/2026):**
+
+  | Medida | Resultado |
+  |---|---|
+  | Render de 50 filas (esta solución) | 13,6 ms |
+  | Render de 500 filas (como la v1) | 103,8 ms |
+  | Respuesta de una página de 50 en la API simulada | 18,0 KB |
+  | Respuesta de 50 con el promedio del contrato (1,3 KB por ítem) | unos 65 KB |
+  | Filtro de 50.000 inmuebles por "gonzalez" en la API simulada | 3,5 ms (7.822 coincidencias) |
+
+- **Estimación de red:** la v1 tardó 6,8 s en mostrar 651 KB en la sucursal (línea 37), unos 96 KB/s efectivos. Con 65 KB la primera página tardaría alrededor de 0,7 s más la latencia del servidor (p95 240 ms): cerca de 1 s, por debajo del objetivo de 2 s (p75).
+- **Por qué:** se ejecuta con el comando único y detecta regresiones (falla si 50 filas pasan de 200 ms).
+- **Consecuencias y trade-offs:** jsdom no pinta ni calcula estilos: los tiempos sirven para comparar, no son los del navegador del asesor. Falta medir en Edge con 4 GB de RAM y red limitada.
+- **Dónde se ve:** `src/components/organisms/TablaPolizas.rendimiento.test.tsx`.
+
+## Qué probé, qué no y por qué
+
+**Probé (automático, `npm test`, 50 pruebas):**
+- Reglas del ajuste como función pura: sobreseguro, saldo del crédito solo en colectivas, avalúo futuro y de más de 12 meses (con el límite exacto), RAA, correo, campos requeridos.
+- Adaptador HTTP contra la API simulada: paginación, búsqueda sin tildes ni mayúsculas, 400, 401, 403 (CSRF), 404, 429 con `Retry-After`, 201.
+- Generador: 50.000 inmuebles, claves únicas, orden por fin de vigencia, reglas del glosario.
+- Cartera: estados de carga, vacío y error; reintentar; 401 y 429; mínimo de 3 caracteres; key sin advertencias; paginación; selección de la fila correcta; reproducción del incidente INC-2026-1187.
+- Ajuste de valor: detalle de solo lectura con observaciones como texto, validación con foco en el primer error, 422 junto al campo, 409, radicación, sesión vencida sin perder datos y reenvío, póliza cancelada.
+- Navegación: los datos no quedan en la URL ni en el almacenamiento del navegador.
+- Accesibilidad automática con axe-core en las dos pantallas (también con errores visibles).
+- Rendimiento: D-17.
+
+**No probé, y por qué:**
+- Navegadores reales (Chrome, Edge, Firefox): requiere Playwright o pruebas manuales; no cabía en el tiempo. El código usa solo HTML y APIs estándar.
+- Contraste de color: jsdom no calcula estilos; los colores se eligieron con contraste ≥ 4,5:1, sin medirlos con herramienta.
+- Lector de pantalla real (NVDA) y recorrido completo con teclado: solo se cubre con axe y con las pruebas de foco.
+- Memoria en una jornada completa (límite de 200 MB): no hay listeners globales ni scroll infinito, pero no medí el heap.
+- La CSP en `npm run preview` con el Service Worker de MSW activo.
+
 ## Lo que dejé fuera y por qué
 - Aviso de sesión por vencer con cuenta regresiva y botón "Seguir trabajando" (WCAG 2.2.1): el 401 ya no pierde datos (D-13); el aviso sería la mejora siguiente.
 - Router y enlaces directos a pantallas (D-08).
 - Caché de búsquedas (D-06): evita complejidad de invalidación con datos que cambian por sesión.
 - Pruebas end-to-end en navegadores reales: el tiempo se dedica a pruebas de componentes y de contrato.
 
+- Lista virtualizada (D-07): la paginación cumple con menos riesgo de accesibilidad.
+- Filtros adicionales (ciudad, estado): el enunciado pide no agregar más pantallas ni funciones de las indicadas.
+
 ## Si tuviera más tiempo
+1. Aviso de sesión por vencer hacia el minuto 13, con cuenta regresiva accesible y botón "Seguir trabajando" que haga una petición para renovar la sesión.
+2. Pruebas end-to-end con Playwright en Chrome, Edge y Firefox a 1366 × 768, con la red limitada a la de la sucursal, para medir la primera página en el navegador real.
+3. Medir el heap durante una sesión larga con las herramientas del navegador.
+4. Prueba manual con NVDA y solo teclado.
+5. ESLint con `react-hooks/exhaustive-deps` y `no-console`, y un pipeline de CI que ejecute `npm test`.
+6. Formato de miles en los campos de montos mientras se escriben.
 

@@ -58,7 +58,8 @@ y para el ajuste: 201, 409 y los 422 con sus códigos.
 
 - Parte 1: hecha (Cartera, API simulada, pruebas de componentes).
 - Parte 2: hecha (formulario de Ajuste de valor, validación, sesión vencida sin pérdida de datos, revisión con axe).
-- Parte 3: pendiente. Ver DECISIONES.md.
+- Parte 3: hecha (paginación de 50, búsqueda concurrente controlada, medición de rendimiento,
+  [INCIDENTE.md](INCIDENTE.md), [RIESGOS.md](RIESGOS.md), [GUIA-EXTENSION.md](GUIA-EXTENSION.md)).
 
 ## Qué cubren las pruebas
 
