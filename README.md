@@ -57,4 +57,11 @@ y para el ajuste: 201, 409 y los 422 con sus códigos.
 ## Estado de la entrega
 
 - Parte 1: hecha (Cartera, API simulada, pruebas de componentes).
-- Parte 2 y Parte 3: pendientes. Ver DECISIONES.md.
+- Parte 2: hecha (formulario de Ajuste de valor, validación, sesión vencida sin pérdida de datos, revisión con axe).
+- Parte 3: pendiente. Ver DECISIONES.md.
+
+## Qué cubren las pruebas
+
+`npm test` ejecuta pruebas unitarias de las reglas del ajuste, pruebas del adaptador HTTP contra la
+API simulada (400, 401, 403, 404, 429) y pruebas de componentes de las dos pantallas, incluida la
+revisión automática de accesibilidad con axe-core.

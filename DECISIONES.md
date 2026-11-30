@@ -1,5 +1,5 @@
 # Registro de decisiones — DS-FE-20261119-j2m9
-Inicio: 2026-11-30 10:11 · Fin de la Parte 1: 2026-11-30 11:01 · Fin: <hora>
+Inicio: 2026-11-30 10:11 · Fin de la Parte 1: 2026-11-30 11:01 · Fin de la Parte 2: 2026-11-30 11:34 · Fin: <hora>
 
 ## Supuestos
 | # | Supuesto | Por qué lo asumí | Qué cambiaría si es falso |
@@ -8,6 +8,8 @@ Inicio: 2026-11-30 10:11 · Fin de la Parte 1: 2026-11-30 11:01 · Fin: <hora>
 | 2 | El ordenamiento por finVigencia es ascendente también con `q` | El enunciado lo define sin `q`; con `q` no dice nada | Se ordenaría por relevancia |
 | 3 | La cartera del intermediario es la misma para todos los usuarios simulados | No hay perfiles de intermediario en el contrato | Habría que filtrar por intermediario en el servidor |
 | 4 | La sesión la renueva cualquier petición, incluida una búsqueda | Contrato: "cualquier petición autenticada renueva la sesión" | Habría que enviar una petición de latido |
+| 5 | Una póliza CANCELADA no admite ajuste de valor; EN_MORA sí | El glosario dice que en mora la cobertura sigue hasta 30 días; cancelada no tiene cobertura | Se mostraría el formulario también para canceladas (D-16) |
+| 6 | "Máximo 12 meses" significa que un avalúo de hace exactamente 12 meses todavía se acepta | El enunciado dice "máximo", que incluye el límite | Se cambiaría `<` por `<=` en `validarAjuste` |
 
 ## Decisiones
 
@@ -134,7 +136,59 @@ Inicio: 2026-11-30 10:11 · Fin de la Parte 1: 2026-11-30 11:01 · Fin: <hora>
 - **Consecuencias y trade-offs:** en `npm run dev` la CSP no está activa. MSW (Service Worker) también funciona con esa política, pero solo se usa con la API simulada.
 - **Dónde se ve:** `vite.config.ts`.
 
+### D-12 Formulario con useState y una función de validación pura
+- **Tema:** patrón
+- **Contexto:** 6 campos con reglas cruzadas (sobreseguro, saldo del crédito solo en colectivas, avalúo de máximo 12 meses y no futuro, RAA, correo, autorización).
+- **Alternativas consideradas:**
+  - react-hook-form + zod: menos código repetido, pero dos librerías con API propia que hay que explicar.
+  - Validación nativa del navegador (`required`, `pattern`): los mensajes cambian entre Chrome, Edge y Firefox y no cubre reglas cruzadas.
+  - `useState` + `validarAjuste(valores, inmueble, hoy)` en `domain`.
+- **Decisión:** la tercera. `hoy` llega como parámetro para que la función sea pura y se pruebe con fechas fijas; el formulario usa `noValidate` para mostrar siempre nuestros mensajes.
+- **Por qué:** las reglas del negocio quedan en un solo archivo, sin React, con 10 pruebas unitarias; los códigos de error son los mismos del 422 de la API, así un solo mapa de mensajes sirve para los dos.
+- **Consecuencias y trade-offs:** el servidor vuelve a validar (no se confía en el cliente). Los montos se escriben sin formato mientras se digitan.
+- **Dónde se ve:** `src/domain/reglasAjuste.ts`, `src/application/useAjusteValor.ts`.
+
+### D-13 Sesión vencida sin perder lo diligenciado
+- **Tema:** seguridad
+- **Contexto:** diligenciar toma 10 a 20 minutos, la sesión vence a los 15 de inactividad y la gerencia pide no perder lo diligenciado. La Ley 1581 prohíbe guardar los datos en el almacenamiento del navegador.
+- **Alternativas consideradas:**
+  - Guardar un borrador en sessionStorage o localStorage: sobrevive a recargas, pero viola la sección 6.
+  - Mantener la sesión viva con peticiones periódicas: anula el vencimiento por seguridad en equipos compartidos.
+  - Conservar los valores en el estado de React y, ante un 401, avisar y permitir reenviar.
+- **Decisión:** la tercera. El 401 no limpia el formulario; el mensaje dice que los datos siguen ahí y que hay que iniciar sesión en el portal (en cualquier pestaña) y pulsar «Enviar solicitud» de nuevo.
+- **Por qué:** cumple las dos restricciones a la vez: nada sale de la memoria de la pestaña y nada se pierde por el vencimiento.
+- **Consecuencias y trade-offs:** si el asesor cierra o recarga la pestaña, pierde lo diligenciado (es lo que exige la ley). Falta un aviso antes del vencimiento (ver "Lo que dejé fuera").
+- **Dónde se ve:** `useAjusteValor.ts` (rama 401), prueba "si la sesión vence no pierde lo diligenciado".
+
+### D-14 Accesibilidad del formulario y revisión automática con axe-core
+- **Tema:** pruebas
+- **Contexto:** WCAG 2.2 AA y una revisión automática de accesibilidad obligatoria (sección 7).
+- **Alternativas consideradas:** jest-axe o vitest-axe (envoltorios con un matcher extra), Lighthouse manual (no se ejecuta con `npm test`), axe-core directo.
+- **Decisión:** axe-core directo con las reglas WCAG 2.0 a 2.2 A y AA, en Cartera y en el formulario (también con errores visibles). Cada campo es una molécula `CampoTexto` con `label`, ayuda, `aria-invalid` y `aria-describedby` hacia el error; tras un envío con errores el foco va al primer campo inválido; el botón usa `aria-disabled` para no perder el foco mientras se envía.
+- **Por qué:** una dependencia menos y la prueba corre con el comando único.
+- **Consecuencias y trade-offs:** jsdom no calcula contraste de color; esa regla se desactiva en la prueba y los colores se eligieron con contraste ≥ 4,5:1.
+- **Dónde se ve:** `src/test/accesibilidad.ts`, `src/components/molecules/CampoTexto.tsx`, pruebas de las dos páginas.
+
+### D-15 Datos sensibles en el formulario
+- **Tema:** seguridad
+- **Contexto:** equipos compartidos por turnos; datos del asegurado protegidos; `observacionesInspeccion` es texto libre (el ejemplo trae `<2 mm>`).
+- **Alternativas consideradas:** confiar en los valores por defecto del navegador, o restringir explícitamente.
+- **Decisión:** `autoComplete="off"` en los campos con datos del asegurado (el autocompletado quedaría guardado en el equipo compartido); observaciones mostradas como texto, sin `dangerouslySetInnerHTML`; al radicar se limpian los valores; ningún `console.log`.
+- **Por qué:** evita que los datos queden en el navegador y bloquea la inyección de HTML.
+- **Consecuencias y trade-offs:** el asesor no tiene sugerencias de autocompletado.
+- **Dónde se ve:** `FormularioAjuste.tsx`, `ResumenInmueble.tsx`, prueba "observaciones como texto".
+
+### D-16 Pólizas canceladas no muestran el formulario
+- **Tema:** diseño
+- **Contexto:** el enunciado no dice si una póliza cancelada admite ajuste.
+- **Alternativas consideradas:** mostrar el formulario y dejar que la API rechace, o bloquearlo en el cliente.
+- **Decisión:** se muestra el resumen y un aviso "La póliza está cancelada: no admite solicitudes de ajuste". EN_MORA sí lo permite (la cobertura sigue hasta 30 días).
+- **Por qué:** evita que el asesor pierda 10 a 20 minutos diligenciando algo que no procede.
+- **Consecuencias y trade-offs:** si el negocio sí los admite, basta con quitar la condición en `AjusteValorPage.tsx`. Registrado como supuesto 5.
+- **Dónde se ve:** `src/components/pages/AjusteValorPage.tsx`.
+
 ## Lo que dejé fuera y por qué
+- Aviso de sesión por vencer con cuenta regresiva y botón "Seguir trabajando" (WCAG 2.2.1): el 401 ya no pierde datos (D-13); el aviso sería la mejora siguiente.
 - Router y enlaces directos a pantallas (D-08).
 - Caché de búsquedas (D-06): evita complejidad de invalidación con datos que cambian por sesión.
 - Pruebas end-to-end en navegadores reales: el tiempo se dedica a pruebas de componentes y de contrato.
